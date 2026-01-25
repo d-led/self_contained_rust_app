@@ -1,7 +1,6 @@
 services:
   app:
-    image: ghcr.io/dmitryledentsov/self_contained_rust_app:latest
-    build: .
+    image: ghcr.io/d-led/self_contained_rust_app:latest
     ports:
       - "8080:8080"
     environment:
