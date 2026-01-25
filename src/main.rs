@@ -20,7 +20,11 @@ async fn main() -> std::io::Result<()> {
         .and_then(|p| p.parse().ok())
         .unwrap_or(8080);
 
-    info!("listening on http://{}:{}", host, port);
+    let clickable_host = match host.as_str() {
+        "0.0.0.0" | "::" => "localhost",
+        other => other,
+    };
+    info!("listening on http://{}:{}", clickable_host, port);
 
     HttpServer::new(move || {
         App::new()

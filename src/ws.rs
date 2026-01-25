@@ -1,6 +1,7 @@
 use actix::Addr;
 use actix_web::{web, Error, HttpRequest, HttpResponse};
 use futures_util::StreamExt as _;
+use log::info;
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 
@@ -24,6 +25,9 @@ pub async fn ws_route(
     stream: web::Payload,
     counter: web::Data<Addr<CounterActor>>,
 ) -> Result<HttpResponse, Error> {
+    let source = client_ip(&req).unwrap_or_else(|| "<unknown>".to_string());
+    info!("websocket connection established from {}", source);
+
     let (res, mut session, mut msg_stream) = actix_ws::handle(&req, stream)?;
 
     let counter = counter.get_ref().clone();
@@ -95,4 +99,32 @@ pub async fn ws_route(
     });
 
     Ok(res)
+}
+
+fn client_ip(req: &HttpRequest) -> Option<String> {
+    // Prefer explicit forwarding headers (when behind a proxy),
+    // otherwise fall back to the TCP peer address.
+    if let Some(h) = req.headers().get("x-forwarded-for") {
+        if let Ok(s) = h.to_str() {
+            if let Some(first) = s
+                .split(',')
+                .next()
+                .map(|v| v.trim())
+                .filter(|v| !v.is_empty())
+            {
+                return Some(first.to_string());
+            }
+        }
+    }
+
+    if let Some(h) = req.headers().get("x-real-ip") {
+        if let Ok(s) = h.to_str() {
+            let s = s.trim();
+            if !s.is_empty() {
+                return Some(s.to_string());
+            }
+        }
+    }
+
+    req.peer_addr().map(|a| a.ip().to_string())
 }
