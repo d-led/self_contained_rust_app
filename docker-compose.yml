@@ -1,5 +1,6 @@
 services:
   app:
+    build: .
     image: ghcr.io/d-led/self_contained_rust_app:latest
     ports:
       - "8080:8080"
