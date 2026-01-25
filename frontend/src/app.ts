@@ -2,6 +2,7 @@ type ClientCommand = { type: "get" | "inc" | "dec" };
 type CounterPayload = { count: number };
 
 export type WebSocketClient = {
+  connect: () => void;
   isOpen: () => boolean;
   send: (msg: ClientCommand) => void;
   onOpen: (fn: () => void) => void;
@@ -135,6 +136,7 @@ export function createCounterController({
     }
     const { count } = await httpPost("/api/inc");
     ui.setCount(count);
+    ws.connect();
   });
 
   ui.onDec(async () => {
@@ -144,6 +146,7 @@ export function createCounterController({
     }
     const { count } = await httpPost("/api/dec");
     ui.setCount(count);
+    ws.connect();
   });
 }
 

@@ -47,6 +47,13 @@ impl StaticAssets {
         }
     }
 
+    pub fn source_description(&self) -> String {
+        match &self.source {
+            StaticSource::Embedded => "embedded UI assets".to_string(),
+            StaticSource::Filesystem { dir } => format!("filesystem UI assets from {}", dir.display()),
+        }
+    }
+
     async fn get(&self, rel_path: &str) -> Option<Vec<u8>> {
         match &self.source {
             StaticSource::Embedded => EmbeddedAssets::get(rel_path).map(|a| a.data.into_owned()),

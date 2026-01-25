@@ -12,8 +12,12 @@ function makeFakeWebSocket() {
 
   let open = false;
   const sent: Sent[] = [];
+  let connectCalls = 0;
 
   const api: WebSocketClient = {
+    connect: () => {
+      connectCalls += 1;
+    },
     isOpen: () => open,
     send: (msg) => sent.push(msg),
     onOpen: (fn) => (openHandler = fn),
@@ -25,6 +29,7 @@ function makeFakeWebSocket() {
   return {
     api,
     sent,
+    connectCalls: () => connectCalls,
     fireOpen: () => {
       open = true;
       openHandler?.();
@@ -90,6 +95,7 @@ describe("counter UI", () => {
 
     let count = 0;
     let countText = "0";
+    let transportText = "";
     let incHandler: () => void | Promise<void> = () => {
       throw new Error("inc handler not registered");
     };
@@ -109,7 +115,9 @@ describe("counter UI", () => {
         setCount: (c) => {
           countText = String(c);
         },
-        setTransport: () => {},
+        setTransport: (t) => {
+          transportText = t;
+        },
         onInc: (fn) => {
           incHandler = fn;
         },
@@ -120,11 +128,17 @@ describe("counter UI", () => {
     });
 
     ws.fireError();
+    expect(transportText).toBe("http fallback");
 
     await incHandler();
     expect(countText).toBe("1");
+    expect(ws.connectCalls()).toBe(1);
 
     await decHandler();
     expect(countText).toBe("0");
+    expect(ws.connectCalls()).toBe(2);
+
+    ws.fireOpen();
+    expect(transportText).toBe("websocket");
   });
 });

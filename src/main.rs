@@ -13,6 +13,7 @@ async fn main() -> std::io::Result<()> {
 
     let counter = CounterActor::new().start();
     let assets = StaticAssets::from_env();
+    info!("{}", assets.source_description());
 
     let host = std::env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
     let port: u16 = std::env::var("PORT")
