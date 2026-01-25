@@ -70,3 +70,34 @@ button:active {
   color: #e6edf3;
 }
 
+.footer {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  opacity: 0.85;
+}
+
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(230, 237, 243, 0.8);
+  text-decoration: none;
+}
+
+.github-link:hover {
+  color: #e6edf3;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.github-link:focus-visible {
+  outline: 2px solid rgba(230, 237, 243, 0.7);
+  outline-offset: 3px;
+}
+
