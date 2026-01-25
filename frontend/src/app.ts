@@ -10,6 +10,19 @@ export type WebSocketClient = {
   onMessage: (fn: (text: string) => void) => void;
 };
 
+type UiAdapter = {
+  setCount: (count: number) => void;
+  setTransport: (text: string) => void;
+  onInc: (fn: () => void | Promise<void>) => void;
+  onDec: (fn: () => void | Promise<void>) => void;
+};
+
+export type CreateCounterControllerDeps = {
+  makeWebSocket: () => WebSocketClient;
+  httpPost: (path: "/api/inc" | "/api/dec") => Promise<CounterPayload>;
+  ui: UiAdapter;
+};
+
 export type CreateCounterAppDeps = {
   root: HTMLElement;
   makeWebSocket: () => WebSocketClient;
@@ -94,6 +107,46 @@ function isCounterPayload(value: unknown): value is CounterPayload {
   return typeof v.count === "number";
 }
 
+export function createCounterController({
+  makeWebSocket,
+  httpPost,
+  ui,
+}: CreateCounterControllerDeps) {
+  const ws = makeWebSocket();
+
+  ws.onOpen(() => {
+    ui.setTransport("websocket");
+    ws.send({ type: "get" });
+  });
+
+  ws.onMessage((text) => {
+    const parsed = safeJsonParse(text);
+    if (isCounterPayload(parsed)) ui.setCount(parsed.count);
+  });
+
+  const onWsDown = () => ui.setTransport("http fallback");
+  ws.onClose(onWsDown);
+  ws.onError(onWsDown);
+
+  ui.onInc(async () => {
+    if (ws.isOpen()) {
+      ws.send({ type: "inc" });
+      return;
+    }
+    const { count } = await httpPost("/api/inc");
+    ui.setCount(count);
+  });
+
+  ui.onDec(async () => {
+    if (ws.isOpen()) {
+      ws.send({ type: "dec" });
+      return;
+    }
+    const { count } = await httpPost("/api/dec");
+    ui.setCount(count);
+  });
+}
+
 export function createCounterApp({
   root,
   makeWebSocket,
@@ -102,52 +155,23 @@ export function createCounterApp({
 }: CreateCounterAppDeps) {
   const ui = render(root);
 
-  const setCount = (count: number) => {
-    ui.countEl.textContent = String(count);
-  };
-
-  const setTransport = (text: string) => {
-    ui.transportEl.textContent = text;
-    onTransportChange?.(text);
-  };
-
-  const ws = makeWebSocket();
-
-  ws.onOpen(() => {
-    setTransport("websocket");
-    ws.send({ type: "get" });
+  createCounterController({
+    makeWebSocket,
+    httpPost,
+    ui: {
+      setCount: (count) => {
+        ui.countEl.textContent = String(count);
+      },
+      setTransport: (text) => {
+        ui.transportEl.textContent = text;
+        onTransportChange?.(text);
+      },
+      onInc: (fn) => {
+        ui.incBtn.addEventListener("click", () => void fn());
+      },
+      onDec: (fn) => {
+        ui.decBtn.addEventListener("click", () => void fn());
+      },
+    },
   });
-
-  ws.onMessage((text) => {
-    const parsed = safeJsonParse(text);
-    if (isCounterPayload(parsed)) setCount(parsed.count);
-  });
-
-  const onWsDown = () => setTransport("http fallback");
-  ws.onClose(onWsDown);
-  ws.onError(onWsDown);
-
-  ui.incBtn.addEventListener("click", async () => {
-    if (ws.isOpen()) {
-      ws.send({ type: "inc" });
-      return;
-    }
-    const { count } = await httpPost("/api/inc");
-    setCount(count);
-  });
-
-  ui.decBtn.addEventListener("click", async () => {
-    if (ws.isOpen()) {
-      ws.send({ type: "dec" });
-      return;
-    }
-    const { count } = await httpPost("/api/dec");
-    setCount(count);
-  });
-
-  return {
-    getCountText: () => ui.countEl.textContent ?? "",
-    clickInc: () => ui.incBtn.click(),
-    clickDec: () => ui.decBtn.click(),
-  };
 }

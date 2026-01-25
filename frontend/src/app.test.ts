@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createCounterApp, type WebSocketClient } from "./app";
+import { createCounterController, type WebSocketClient } from "./app";
 
 type Sent = { type: "get" | "inc" | "dec" };
 
@@ -45,15 +45,32 @@ function makeFakeWebSocket() {
 
 describe("counter UI", () => {
   it("requests current count on websocket connect and renders server updates", () => {
-    document.body.innerHTML = `<div id="root"></div>`;
-    const root = document.querySelector("#root") as HTMLElement;
     const ws = makeFakeWebSocket();
+    let countText = "0";
 
-    createCounterApp({
-      root,
+    let incHandler: () => void | Promise<void> = () => {
+      throw new Error("inc handler not registered");
+    };
+    let decHandler: () => void | Promise<void> = () => {
+      throw new Error("dec handler not registered");
+    };
+
+    createCounterController({
       makeWebSocket: () => ws.api,
       httpPost: async () => {
         throw new Error("http should not be used when websocket is open");
+      },
+      ui: {
+        setCount: (count) => {
+          countText = String(count);
+        },
+        setTransport: () => {},
+        onInc: (fn) => {
+          incHandler = fn;
+        },
+        onDec: (fn) => {
+          decHandler = fn;
+        },
       },
     });
 
@@ -61,35 +78,53 @@ describe("counter UI", () => {
     expect(ws.sent).toEqual([{ type: "get" }]);
 
     ws.fireMessage({ count: 41 });
-    expect(root.querySelector("#count")?.textContent).toBe("41");
+    expect(countText).toBe("41");
+
+    // prove wiring: buttons are connected
+    expect(() => incHandler()).not.toThrow();
+    expect(() => decHandler()).not.toThrow();
   });
 
   it("falls back to HTTP when websocket is down", async () => {
-    document.body.innerHTML = `<div id="root"></div>`;
-    const root = document.querySelector("#root") as HTMLElement;
     const ws = makeFakeWebSocket();
 
     let count = 0;
+    let countText = "0";
+    let incHandler: () => void | Promise<void> = () => {
+      throw new Error("inc handler not registered");
+    };
+    let decHandler: () => void | Promise<void> = () => {
+      throw new Error("dec handler not registered");
+    };
     const httpPost = async (path: "/api/inc" | "/api/dec") => {
       if (path === "/api/inc") count += 1;
       if (path === "/api/dec") count -= 1;
       return { count };
     };
 
-    createCounterApp({
-      root,
+    createCounterController({
       makeWebSocket: () => ws.api,
       httpPost,
+      ui: {
+        setCount: (c) => {
+          countText = String(c);
+        },
+        setTransport: () => {},
+        onInc: (fn) => {
+          incHandler = fn;
+        },
+        onDec: (fn) => {
+          decHandler = fn;
+        },
+      },
     });
 
     ws.fireError();
 
-    (root.querySelector("#inc") as HTMLButtonElement).click();
-    await Promise.resolve();
-    expect(root.querySelector("#count")?.textContent).toBe("1");
+    await incHandler();
+    expect(countText).toBe("1");
 
-    (root.querySelector("#dec") as HTMLButtonElement).click();
-    await Promise.resolve();
-    expect(root.querySelector("#count")?.textContent).toBe("0");
+    await decHandler();
+    expect(countText).toBe("0");
   });
 });

@@ -15,7 +15,6 @@
   "devDependencies": {
     "@eslint/js": "latest",
     "@types/node": "latest",
-    "jsdom": "latest",
     "prettier": "latest",
     "eslint": "latest",
     "typescript-eslint": "latest",
