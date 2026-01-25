@@ -16,7 +16,7 @@ function makeWebSocket(): WebSocketClient {
     onClose: (fn) => socket.addEventListener("close", fn),
     onError: (fn) => socket.addEventListener("error", fn),
     onMessage: (fn) =>
-      socket.addEventListener("message", (event) => fn(String(event.data)))
+      socket.addEventListener("message", (event) => fn(String(event.data))),
   };
 }
 
@@ -26,5 +26,4 @@ async function httpPost(path: "/api/inc" | "/api/dec") {
   return (await resp.json()) as { count: number };
 }
 
-createCounterApp({ root, makeWebSocket, httpPost });
-
+createCounterApp({ root: root as HTMLElement, makeWebSocket, httpPost });

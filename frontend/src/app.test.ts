@@ -19,7 +19,7 @@ function makeFakeWebSocket() {
     onOpen: (fn) => (openHandler = fn),
     onClose: (fn) => (closeHandler = fn),
     onError: (fn) => (errorHandler = fn),
-    onMessage: (fn) => (messageHandler = fn)
+    onMessage: (fn) => (messageHandler = fn),
   };
 
   return {
@@ -39,7 +39,7 @@ function makeFakeWebSocket() {
     fireError: () => {
       open = false;
       errorHandler?.();
-    }
+    },
   };
 }
 
@@ -54,7 +54,7 @@ describe("counter UI", () => {
       makeWebSocket: () => ws.api,
       httpPost: async () => {
         throw new Error("http should not be used when websocket is open");
-      }
+      },
     });
 
     ws.fireOpen();
@@ -79,7 +79,7 @@ describe("counter UI", () => {
     createCounterApp({
       root,
       makeWebSocket: () => ws.api,
-      httpPost
+      httpPost,
     });
 
     ws.fireError();
@@ -93,4 +93,3 @@ describe("counter UI", () => {
     expect(root.querySelector("#count")?.textContent).toBe("0");
   });
 });
-

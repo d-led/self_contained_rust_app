@@ -31,4 +31,3 @@ fn main() {
 
     std::fs::write(dist_dir.join("index.html"), placeholder).expect("write placeholder index.html");
 }
-

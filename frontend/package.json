@@ -7,10 +7,18 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 5173",
+    "format": "prettier . --write",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {
+    "@eslint/js": "latest",
+    "@types/node": "latest",
     "jsdom": "latest",
+    "prettier": "latest",
+    "eslint": "latest",
+    "typescript-eslint": "latest",
     "typescript": "latest",
     "vite": "latest",
     "vitest": "latest"

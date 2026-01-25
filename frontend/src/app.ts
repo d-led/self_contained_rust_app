@@ -75,7 +75,7 @@ function render(root: HTMLElement): RenderedUi {
     countEl: countEl as HTMLElement,
     transportEl: transportEl as HTMLElement,
     incBtn: incBtn as HTMLButtonElement,
-    decBtn: decBtn as HTMLButtonElement
+    decBtn: decBtn as HTMLButtonElement,
   };
 }
 
@@ -98,7 +98,7 @@ export function createCounterApp({
   root,
   makeWebSocket,
   httpPost,
-  onTransportChange
+  onTransportChange,
 }: CreateCounterAppDeps) {
   const ui = render(root);
 
@@ -148,7 +148,6 @@ export function createCounterApp({
   return {
     getCountText: () => ui.countEl.textContent ?? "",
     clickInc: () => ui.incBtn.click(),
-    clickDec: () => ui.decBtn.click()
+    clickDec: () => ui.decBtn.click(),
   };
 }
-

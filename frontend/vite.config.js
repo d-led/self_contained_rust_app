@@ -4,10 +4,9 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    sourcemap: false
+    sourcemap: false,
   },
   test: {
-    environment: "jsdom"
-  }
+    environment: "jsdom",
+  },
 });
-
