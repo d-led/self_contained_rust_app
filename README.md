@@ -6,6 +6,17 @@
   - embedded into the Rust binary (production / Docker)
   - served from the filesystem (fast dev loop)
 
+## Architecture (very brief)
+
+```mermaid
+flowchart TD
+  UI_SRC["Frontend source code (Vite app)"] -->|"Build frontend files"| UI_DIST["Built frontend files (dist folder)"]
+  SRV_SRC["Backend source code (Rust server)"] -->|"Compile backend executable"| SRV_BIN["Backend executable (server binary)"]
+  UI_DIST -. "Embedded into" .-> SRV_BIN
+  UI_DIST ==>|"HTTP requests"| SRV_BIN
+  UI_DIST ==>|"WebSocket connection"| SRV_BIN
+```
+
 ## Run locally (dev mode: serve UI from filesystem)
 
 ```bash
