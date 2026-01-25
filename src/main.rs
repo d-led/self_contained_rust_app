@@ -373,4 +373,30 @@ mod tests {
         let body: CountResponse = test::read_body_json(resp).await;
         assert_eq!(body.count, 0);
     }
+
+    #[actix_rt::test]
+    async fn counter_is_server_owned_and_accumulates_across_calls() {
+        let counter = CounterActor::new().start();
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(counter))
+                .route("/api/inc", web::post().to(inc))
+                .route("/api/count", web::get().to(get_count)),
+        )
+        .await;
+
+        let resp =
+            test::call_service(&app, test::TestRequest::post().uri("/api/inc").to_request()).await;
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let resp =
+            test::call_service(&app, test::TestRequest::post().uri("/api/inc").to_request()).await;
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let resp = test::call_service(&app, test::TestRequest::get().uri("/api/count").to_request())
+            .await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        let body: CountResponse = test::read_body_json(resp).await;
+        assert_eq!(body.count, 2);
+    }
 }

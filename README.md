@@ -42,3 +42,7 @@ docker compose down
 
 Note: the Docker build produces a **statically linked** Linux binary (`musl`) so the runtime image can be fully minimal.
 
+## License
+
+This project is licensed under **CC BY 4.0**. See `LICENSE`.
+
