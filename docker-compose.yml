@@ -1,5 +1,6 @@
 services:
   app:
+    image: ghcr.io/dmitryledentsov/self_contained_rust_app:latest
     build: .
     ports:
       - "8080:8080"
