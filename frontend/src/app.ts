@@ -1,4 +1,30 @@
-function render(root) {
+type ClientCommand = { type: "get" | "inc" | "dec" };
+type CounterPayload = { count: number };
+
+export type WebSocketClient = {
+  isOpen: () => boolean;
+  send: (msg: ClientCommand) => void;
+  onOpen: (fn: () => void) => void;
+  onClose: (fn: () => void) => void;
+  onError: (fn: () => void) => void;
+  onMessage: (fn: (text: string) => void) => void;
+};
+
+export type CreateCounterAppDeps = {
+  root: HTMLElement;
+  makeWebSocket: () => WebSocketClient;
+  httpPost: (path: "/api/inc" | "/api/dec") => Promise<CounterPayload>;
+  onTransportChange?: (text: string) => void;
+};
+
+type RenderedUi = {
+  countEl: HTMLElement;
+  transportEl: HTMLElement;
+  incBtn: HTMLButtonElement;
+  decBtn: HTMLButtonElement;
+};
+
+function render(root: HTMLElement): RenderedUi {
   root.innerHTML = `
     <div class="card">
       <p class="title">Singleton counter (server-owned)</p>
@@ -36,15 +62,24 @@ function render(root) {
     </div>
   `;
 
+  const countEl = root.querySelector("#count");
+  const transportEl = root.querySelector("#transport");
+  const incBtn = root.querySelector("#inc");
+  const decBtn = root.querySelector("#dec");
+
+  if (!countEl || !transportEl || !incBtn || !decBtn) {
+    throw new Error("UI elements not found");
+  }
+
   return {
-    countEl: root.querySelector("#count"),
-    transportEl: root.querySelector("#transport"),
-    incBtn: root.querySelector("#inc"),
-    decBtn: root.querySelector("#dec")
+    countEl: countEl as HTMLElement,
+    transportEl: transportEl as HTMLElement,
+    incBtn: incBtn as HTMLButtonElement,
+    decBtn: decBtn as HTMLButtonElement
   };
 }
 
-function safeJsonParse(text) {
+function safeJsonParse(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
@@ -52,17 +87,26 @@ function safeJsonParse(text) {
   }
 }
 
+function isCounterPayload(value: unknown): value is CounterPayload {
+  if (!value || typeof value !== "object") return false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const v = value as any;
+  return typeof v.count === "number";
+}
+
 export function createCounterApp({
   root,
   makeWebSocket,
   httpPost,
   onTransportChange
-}) {
+}: CreateCounterAppDeps) {
   const ui = render(root);
-  const setCount = (count) => {
+
+  const setCount = (count: number) => {
     ui.countEl.textContent = String(count);
   };
-  const setTransport = (text) => {
+
+  const setTransport = (text: string) => {
     ui.transportEl.textContent = text;
     onTransportChange?.(text);
   };
@@ -75,8 +119,8 @@ export function createCounterApp({
   });
 
   ws.onMessage((text) => {
-    const payload = safeJsonParse(text);
-    if (payload && typeof payload.count === "number") setCount(payload.count);
+    const parsed = safeJsonParse(text);
+    if (isCounterPayload(parsed)) setCount(parsed.count);
   });
 
   const onWsDown = () => setTransport("http fallback");
@@ -102,7 +146,7 @@ export function createCounterApp({
   });
 
   return {
-    getCountText: () => ui.countEl.textContent,
+    getCountText: () => ui.countEl.textContent ?? "",
     clickInc: () => ui.incBtn.click(),
     clickDec: () => ui.decBtn.click()
   };
