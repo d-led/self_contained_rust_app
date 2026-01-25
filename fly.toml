@@ -1,4 +1,4 @@
-# fly.toml app configuration file generated for mermaidlive on 2024-06-16T13:52:31+02:00
+# fly.toml app configuration file generated for self-contained-rust-app on 2026-01-25T22:37:51+01:00
 #
 # See https://fly.io/docs/reference/configuration/ for information about how to use this file.
 #
@@ -11,10 +11,13 @@ primary_region = 'ams'
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = true
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
   processes = ['app']
 
 [[vm]]
   size = 'shared-cpu-1x'
+  memory = '256mb'
+  cpus = 1
+  memory_mb = 256
