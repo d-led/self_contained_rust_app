@@ -50,7 +50,9 @@ impl StaticAssets {
     pub fn source_description(&self) -> String {
         match &self.source {
             StaticSource::Embedded => "embedded UI assets".to_string(),
-            StaticSource::Filesystem { dir } => format!("filesystem UI assets from {}", dir.display()),
+            StaticSource::Filesystem { dir } => {
+                format!("filesystem UI assets from {}", dir.display())
+            }
         }
     }
 
